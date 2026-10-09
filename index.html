@@ -308,7 +308,7 @@
             <div><b>${S.present}</b><span>Days clocked in</span></div>
             <div><b>${r.fixed || r.fullPay ? '–' : S.late}</b><span>Late (after ${r.rules.grace} min grace)</span></div>
           </div>
-          <p style="font-size:12.5px;color:#6b6358;line-height:1.5">${r.fixed ? 'You are on a fixed salary: attendance does not change your pay.' : r.fullPay ? 'Full salary this month: attendance does not change your pay.' : `Each late arrival costs ${r.rules.lateHours} h of pay (${money(r.hourly * r.rules.lateHours)}). Overtime after ${esc(r.rules.end)} pays ${money(r.hourly * r.rules.otMult)} an hour once approved.`}
+          <p style="font-size:12.5px;color:#6b6358;line-height:1.5">${r.fixed ? 'You are on a fixed salary: attendance does not change your pay.' : r.fullPay ? 'Full salary this month: attendance does not change your pay.' : `${r.rules.latePerHour ? `Arriving late costs one hour of pay (${money(r.hourly)}) for every hour or part of an hour after ${esc(r.rules.start)}.` : `Each late arrival costs ${r.rules.lateHours} h of pay (${money(r.hourly * r.rules.lateHours)}).`} Overtime after ${esc(r.rules.end)} pays ${money(r.hourly * r.rules.otMult)} an hour once approved.`}
           ${S.manualDays ? `<br>Days deducted this month: ${S.manualDays} (− ${money(S.manualDed)})${S.manualReason ? ': ' + esc(S.manualReason) : ''}.` : ''}
           <br>Monthly salary ${money(r.salary)}. If nothing else changes, this month comes to about <b>${money(r.monthEstimate)}</b>. Final pay is on your payslip.</p>
           <table class="pt-days"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Earned</th></tr></thead><tbody>
@@ -411,7 +411,7 @@
             <tr><td>Basic salary</td><td>${money(r.salary)}</td></tr>
             ${R.fullPay || r.fixed ? `<tr><td colspan="2" style="text-align:left;color:#6b6358">${r.fixed ? 'Fixed salary. Pay is not based on attendance.' : 'Full salary paid. Attendance was not applied this month.'}</td></tr>` : `
             <tr><td>Days present<small>${r.grace ? r.grace + ' arrival' + (r.grace > 1 ? 's' : '') + ' within the ' + R.grace + '-minute grace period, no deduction' : 'Shift ' + esc(R.start) + '–' + esc(R.end)}</small></td><td>${r.present} of ${r.workingDays}</td></tr>
-            <tr><td>Late arrivals: ${r.late}<small>${r.late ? 'Days: ' + esc(r.lateDates) + ' · ' + R.lateHours + ' h at ' + money(r.hourly) + ' each' : 'None, well done'}</small></td><td class="${r.lateDed ? 'minus' : ''}">${r.lateDed ? '− ' + money(r.lateDed) : '–'}</td></tr>
+            <tr><td>Late arrivals: ${r.late}<small>${r.late ? 'Days: ' + esc(r.lateDates) + ' · ' + (r.lateHrs != null ? r.lateHrs + ' h in total' : R.lateHours + ' h each') + ' at ' + money(r.hourly) + ' an hour' : 'None, well done'}</small></td><td class="${r.lateDed ? 'minus' : ''}">${r.lateDed ? '− ' + money(r.lateDed) : '–'}</td></tr>
             ${R.deductAbsences ? `<tr><td>Unexcused absences: ${r.missed}</td><td class="${r.absDed ? 'minus' : ''}">${r.absDed ? '− ' + money(r.absDed) : '–'}</td></tr>` : ''}
             ${r.dayOffs || r.paidLeave ? `<tr><td>Paid days off<small>${r.dayOffs} rota day(s) off, ${r.paidLeave} day(s) of paid leave</small></td><td>–</td></tr>` : ''}
             <tr><td>Overtime: ${r.otHours} h<small>${r.otHours ? 'Days: ' + esc(r.otDays) + ' · at ' + R.otMult + '× ' + money(r.hourly) : 'No approved overtime'}</small></td><td class="${r.otPay ? 'plus' : ''}">${r.otPay ? '+ ' + money(r.otPay) : '–'}</td></tr>
