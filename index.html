@@ -195,7 +195,7 @@
   // ============================================================
   //  PASTE YOUR APPS SCRIPT WEB APP URL HERE (ends in /exec)
   // ============================================================
-  const API_URL = "https://script.google.com/macros/s/AKfycbyprLtSeK8MN3irH9SRUvWNkqmJLCn0mKbrozuxXNR9jaNvny32LXvcTPdTDUH7kASH/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbznT3R0Ua2bSxxySkOq7GTgyHpCY_DFZa5R6SJCWEcO0Sb7HuHYAlvhUj0j5M1UAFid/exec";
 
   const $ = id => document.getElementById(id);
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -313,6 +313,7 @@
             <div><b>${r.fixed || r.fullPay ? '–' : S.late}</b><span>Late (after ${r.rules.grace} min grace)</span></div>
           </div>
           <p style="font-size:12.5px;color:#6b6358;line-height:1.5">${r.fixed ? 'You are on a fixed salary: attendance does not change your pay.' : r.fullPay ? 'Full salary this month: attendance does not change your pay.' : `${r.rules.latePerHour ? `Arriving late costs one hour of pay (${money(r.hourly)}) for every hour or part of an hour after ${esc(r.rules.start)}.` : `Each late arrival costs ${r.rules.lateHours} h of pay (${money(r.hourly * r.rules.lateHours)}).`} ${r.rules.deductEarly ? `Leaving before ${esc(r.rules.end)} also costs one hour of pay for every hour or part of an hour early. ` : ''}Overtime after ${esc(r.rules.end)} pays ${money(r.hourly * r.rules.otMult)} an hour once approved.`}
+          ${S.shortageDed ? `<br>Shortages not accounted for: − ${money(S.shortageDed)} (${S.shortages.map(x => esc(x.reason)).join('; ')}).` : ''}
           ${S.manualDays ? `<br>Days deducted this month: ${S.manualDays} (− ${money(S.manualDed)})${S.manualReason ? ': ' + esc(S.manualReason) : ''}.` : ''}
           <br>Monthly salary ${money(r.salary)}. If nothing else changes, this month comes to about <b>${money(r.monthEstimate)}</b>. Final pay is on your payslip.</p>
           <table class="pt-days"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Earned</th></tr></thead><tbody>
@@ -426,6 +427,7 @@
             <tr><td>Overtime: ${r.otHours} h<small>${r.otHours ? 'Days: ' + esc(r.otDays) + ' · at ' + R.otMult + '× ' + money(r.hourly) : 'No approved overtime'}</small></td><td class="${r.otPay ? 'plus' : ''}">${r.otPay ? '+ ' + money(r.otPay) : '–'}</td></tr>
             `}
             ${r.unpaidLeave ? `<tr><td>Unpaid leave: ${r.unpaidLeave} day(s)</td><td class="minus">− ${money(r.unpaidDed)}</td></tr>` : ''}
+            ${r.shortageDed ? `<tr><td>Shortages not accounted for<small>${esc(r.shortageDetails)}</small></td><td class="minus">− ${money(r.shortageDed)}</td></tr>` : ''}
             ${r.manualDays ? `<tr><td>Days deducted: ${r.manualDays}${r.manualReason ? `<small>${esc(r.manualReason)}</small>` : ''}</td><td class="minus">− ${money(r.manualDed)}</td></tr>` : ''}
             ${R.ssnit || R.paye ? `<tr><td>Gross pay</td><td>${money(r.gross)}</td></tr>` : ''}
             ${R.ssnit ? `<tr><td>SSNIT<small>${R.ssnitRate}% of basic salary, paid to your pension</small></td><td class="minus">− ${money(r.ssnit)}</td></tr>` : ''}
