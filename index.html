@@ -142,6 +142,10 @@
           <div><label for="dtEmRel">Relationship</label><input id="dtEmRel" type="text" autocomplete="off" placeholder="e.g. Mother" /></div>
           <div><label for="dtEmPhone">Their phone</label><input id="dtEmPhone" type="tel" autocomplete="off" placeholder="024 000 0000" /></div>
         </div>
+        <label for="dtAccName">Name on the bank account</label>
+        <input id="dtAccName" type="text" autocomplete="off" />
+        <p style="font-size:12px;color:#8a8273;margin-top:6px">Your salary can go into an account in someone else's name, for example a parent's. Management must approve it.</p>
+        <div id="dtRelWrap" style="display:none"><label for="dtAccRel">How is the account holder related to you?</label><input id="dtAccRel" type="text" autocomplete="off" placeholder="e.g. Mother, Brother" /></div>
         <label for="dtAcct">Bank account number</label>
         <input id="dtAcct" type="text" inputmode="numeric" autocomplete="off" />
         <div class="two">
@@ -322,7 +326,10 @@
   $('ptOpen').addEventListener('click', () => openPortal());
 
   // ---- my details ----
-  let dtAuth = null;
+  let dtAuth = null, dtOwnName = '';
+  const sameNm = (a, b) => String(a || '').trim().replace(/\s+/g, ' ').toLowerCase() === String(b || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  function relToggle() { const v = $('dtAccName').value.trim(); $('dtRelWrap').style.display = v && !sameNm(v, dtOwnName) ? 'block' : 'none'; }
+  $('dtAccName').addEventListener('input', relToggle);
   $('dtLoad').addEventListener('click', async () => {
     const out = $('dtOut'), a = needAuth(out); if (!a) return;
     const btn = $('dtLoad'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Loading…';
@@ -332,8 +339,9 @@
       else {
         out.innerHTML = ''; dtAuth = a;
         $('dtCard').value = r.ghanaCard || ''; $('dtEmName').value = r.emName || ''; $('dtEmRel').value = r.emRel || ''; $('dtEmPhone').value = r.emPhone || '';
-        const b = r.pendingBank || { account: r.account, sortCode: r.sortCode, bank: r.bank };
+        const b = r.pendingBank || { account: r.account, sortCode: r.sortCode, bank: r.bank, accountName: r.accountName, accountRel: r.accountRel };
         $('dtAcct').value = b.account || ''; $('dtSort').value = b.sortCode || ''; $('dtBank').value = b.bank || '';
+        dtOwnName = r.name; $('dtAccName').value = b.accountName || r.name; $('dtAccRel').value = b.accountRel || ''; relToggle();
         $('dtPending').textContent = r.pendingBank ? `Your new bank details (requested ${r.pendingBank.requested}) are waiting for management approval. Until then, pay goes to ${r.account ? '••••' + r.account.slice(-4) : 'no account yet'}.` : '';
         $('dtForm').style.display = 'block'; btn.style.display = 'none';
       }
@@ -345,7 +353,7 @@
     if (!dtAuth) return;
     const btn = $('dtSave'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
     try {
-      const r = await post({ action: 'saveProfile', ...dtAuth, ghanaCard: $('dtCard').value, emName: $('dtEmName').value, emRel: $('dtEmRel').value, emPhone: $('dtEmPhone').value, account: $('dtAcct').value, sortCode: $('dtSort').value, bank: $('dtBank').value });
+      const r = await post({ action: 'saveProfile', ...dtAuth, ghanaCard: $('dtCard').value, emName: $('dtEmName').value, emRel: $('dtEmRel').value, emPhone: $('dtEmPhone').value, accountName: $('dtAccName').value, accountRel: $('dtAccRel').value, account: $('dtAcct').value, sortCode: $('dtSort').value, bank: $('dtBank').value });
       out.innerHTML = r.ok ? `<div class="result show ok"><div class="big">Saved</div>${esc(r.message)}</div>` : `<div class="result show err"><div class="big">Not saved</div>${esc(r.error)}</div>`;
       if (r.ok) $('pin').value = '';
     } catch (e) { out.innerHTML = '<div class="result show err"><div class="big">Not saved</div>No connection. Try again.</div>'; }
@@ -406,7 +414,7 @@
         out.innerHTML = `<div class="slip">
           <div class="top"><span class="biz">${esc(String(r.business).toUpperCase())}</span><span class="mo">Payslip · ${esc(r.month)}</span></div>
           <div class="who">${esc(r.name)}</div>
-          <div class="sub">${esc(r.id)}${r.role ? ' · ' + esc(r.role) : ''}${r.bank ? ' · Paid to ' + esc(r.bank) + ' ' + esc(r.account) : ''}</div>
+          <div class="sub">${esc(r.id)}${r.role ? ' · ' + esc(r.role) : ''}${r.bank ? ' · Paid to ' + (r.accountName && !sameNm(r.accountName, r.name) ? esc(r.accountName) + ', ' : '') + esc(r.bank) + ' ' + esc(r.account) : ''}</div>
           <table>
             <tr><td>Basic salary</td><td>${money(r.salary)}</td></tr>
             ${R.fullPay || r.fixed ? `<tr><td colspan="2" style="text-align:left;color:#6b6358">${r.fixed ? 'Fixed salary. Pay is not based on attendance.' : 'Full salary paid. Attendance was not applied this month.'}</td></tr>` : `
