@@ -307,6 +307,8 @@
           <select id="ptMonth">${r.months.map(m => `<option value="${m.ym}" ${m.ym === r.ym ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
           <div class="pt-cards">
             <div class="big"><b>${money(r.earnedSoFar)}</b><span>Earned so far in ${esc(r.month)}${r.fixed ? ' (fixed salary)' : ''}</span></div>
+            ${r.basic != null ? `<div><b>${money(r.basic)}</b><span>Basic salary a month</span></div>
+            <div><b>${money(r.allowance)}</b><span>Allowances a month</span></div>` : ''}
             <div><b>${money(r.daily)}</b><span>A working day (${r.workingDays} days this month)</span></div>
             <div><b>${money(r.hourly)}</b><span>An hour (${esc(r.rules.start)}–${esc(r.rules.end)})</span></div>
             <div><b>${S.present}</b><span>Days clocked in</span></div>
@@ -315,7 +317,7 @@
           <p style="font-size:12.5px;color:#6b6358;line-height:1.5">${r.fixed ? 'You are on a fixed salary: attendance does not change your pay.' : r.fullPay ? 'Full salary this month: attendance does not change your pay.' : `${r.rules.latePerHour ? `Arriving late costs one hour of pay (${money(r.hourly)}) for every hour or part of an hour after ${esc(r.rules.start)}.` : `Each late arrival costs ${r.rules.lateHours} h of pay (${money(r.hourly * r.rules.lateHours)}).`} ${r.rules.deductEarly ? `Leaving before ${esc(r.rules.end)} also costs one hour of pay for every hour or part of an hour early. ` : ''}Overtime after ${esc(r.rules.end)} pays ${money(r.hourly * r.rules.otMult)} an hour once approved.`}
           ${S.shortageDed ? `<br>Shortages not accounted for: − ${money(S.shortageDed)} (${S.shortages.map(x => esc(x.reason)).join('; ')}).` : ''}
           ${S.manualDays ? `<br>Days deducted this month: ${S.manualDays} (− ${money(S.manualDed)})${S.manualReason ? ': ' + esc(S.manualReason) : ''}.` : ''}
-          <br>Monthly salary ${money(r.salary)}. If nothing else changes, this month comes to about <b>${money(r.monthEstimate)}</b>. Final pay is on your payslip.</p>
+          <br>Monthly salary ${money(r.salary)}${r.basic != null ? ` (basic ${money(r.basic)} + allowances ${money(r.allowance)})` : ''}. If nothing else changes, this month comes to about <b>${money(r.monthEstimate)}</b>. Final pay is on your payslip.</p>
           <table class="pt-days"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Earned</th></tr></thead><tbody>
           ${r.days.length ? r.days.map(d => `<tr class="${d.today ? 'today' : ''}"><td>${esc(d.nice)}<small><span class="pill ${pillClass(d.status)}">${esc(d.status)}</span></small>${d.note ? `<small>${esc(d.note)}</small>` : ''}</td><td>${d.in || '–'}</td><td>${d.out || '–'}</td><td>${d.pay ? money(d.pay) : '–'}</td></tr>`).join('') : '<tr><td colspan="4">No days yet this month.</td></tr>'}
           </tbody></table>`;
