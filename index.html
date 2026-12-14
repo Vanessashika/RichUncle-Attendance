@@ -222,6 +222,22 @@
     $('inBtn').disabled = $('outBtn').disabled = !ready;
   }
 
+  // Backup connection: some browsers block the normal request to Google (Firefox tracking protection,
+  // ad-blockers). Loading the reply as a script still works there.
+  let useScript = false, cbN = 0;
+  function viaScript(params) {
+    return new Promise((resolve, reject) => {
+      const name = 'ruCb' + Date.now().toString(36) + (cbN++);
+      const s = document.createElement('script');
+      const done = () => { clearTimeout(t); try { delete window[name]; } catch (e) { window[name] = undefined; } s.remove(); };
+      const t = setTimeout(() => { done(); reject(new Error('The system took too long to answer.')); }, 30000);
+      window[name] = data => { done(); resolve(data); };
+      s.onerror = () => { done(); reject(new Error('No connection to the attendance system.')); };
+      s.src = API_URL + '?callback=' + name + '&' + Object.keys(params).map(k => k + '=' + encodeURIComponent(params[k])).join('&') + '&t=' + Date.now();
+      document.head.appendChild(s);
+    });
+  }
+
   async function getConfig() {
     let lastErr = '';
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -236,6 +252,9 @@
         return data;
       } catch (e) {
         lastErr = e.name === 'AbortError' ? 'The system took too long to answer.' : (e.message || 'No connection.');
+        if (e.name === 'TypeError' || e.name === 'AbortError') {
+          try { const d = await viaScript({ api: 'config' }); if (d && d.ok) { useScript = true; return d; } } catch (e2) { lastErr = e2.message; }
+        }
         if (attempt < 4) {
           setLoc('', `<span class="spinner"></span>Connecting to the attendance system… (try ${attempt + 1} of 4)`);
           await new Promise(res => setTimeout(res, attempt * 2000));
@@ -288,8 +307,15 @@
   }
 
   async function post(body) {
-    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
-    return r.json();
+    if (useScript) return viaScript({ p: JSON.stringify(body) });
+    try {
+      const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+      return await r.json();
+    } catch (e) {
+      if (e.name !== 'TypeError') throw e;
+      useScript = true;
+      return viaScript({ p: JSON.stringify(body) });
+    }
   }
 
   async function clock(type) {
